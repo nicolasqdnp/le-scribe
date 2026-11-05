@@ -137,7 +137,9 @@ export default function CommandesAdmin() {
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data }) => {
-      if (!data.user || data.user.email !== ADMIN_EMAIL) {
+      if (!data.user) {
+        router.replace('/login?redirect=/admin/commandes')
+      } else if (data.user.email !== ADMIN_EMAIL) {
         setAuth(false)
       } else {
         setAuth(true)

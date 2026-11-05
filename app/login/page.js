@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { createClient } from '../../lib/supabase'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 function GoogleIcon() {
   return (
@@ -24,6 +24,8 @@ export default function Login() {
   const [resetSent, setResetSent] = useState(false)
   const [stayLoggedIn, setStayLoggedIn] = useState(true)
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get('redirect') || '/dashboard'
 
   async function handleReset(e) {
     e.preventDefault()
@@ -47,7 +49,7 @@ export default function Login() {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `https://lescribe.app/auth/callback?next=/dashboard`,
+        redirectTo: `https://lescribe.app/auth/callback?next=${encodeURIComponent(redirectTo)}`,
       },
     })
     setGoogleLoading(false)
@@ -68,7 +70,7 @@ export default function Login() {
       } else {
         localStorage.removeItem('ls_session_only')
       }
-      router.push('/dashboard')
+      router.push(redirectTo)
     }
     setLoading(false)
   }
