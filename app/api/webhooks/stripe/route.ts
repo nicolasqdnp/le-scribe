@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Livraison EPUB : URL signée Supabase Storage (48h)
-      if (product === 'epub' && email) {
+      if (['epub', 'livre_epub'].includes(product) && email) {
         const { data: signedUrl } = await supabaseAdmin.storage
           .from('boutique')
           .createSignedUrl('lurgence-des-temps.epub', 60 * 60 * 48)
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Livraison Audiobook (achat direct ou inclus avec epub/livre/packs)
-      if (['audio', 'epub', 'livre', 'pack3', 'pack10'].includes(product) && email) {
+      if (['audio', 'epub', 'livre', 'livre_epub', 'pack3', 'pack10'].includes(product) && email) {
         await sendAudiobookEmail(email)
       }
 
@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Confirmation commande boutique physique (livre/pack3/pack10)
-      if (['livre', 'pack3', 'pack10'].includes(product) && email) {
+      if (['livre', 'livre_epub', 'pack3', 'pack10'].includes(product) && email) {
         await sendLivreConfirmationEmail(email, product, shippingName)
       }
 

@@ -1,5 +1,8 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { promoPrice } from '@/lib/promo'
+
+const eur = c => (c / 100).toFixed(2).replace('.', ',').replace(',00', '') + '€'
 
 /* ── Données de l'extrait ───────────────────────────────────────── */
 const INTRO_RAW = [
@@ -129,6 +132,13 @@ export default function LivresPage() {
   const [emailPack10, setEmailPack10] = useState('')
   const [loadingPack10, setLoadingPack10] = useState(false)
   const [error, setError]             = useState('')
+  const [promo, setPromo]             = useState('')
+  const [emailBundle, setEmailBundle] = useState('')
+  const [loadingBundle, setLoadingBundle] = useState(false)
+  // Prix affiché : promo si le code s'applique, sinon prix normal
+  const price = (product, cents) => eur(promoPrice(promo, product) ?? cents)
+  const Old = ({ product, cents }) => promoPrice(promo, product) !== null
+    ? <span className="text-sm text-muted2 line-through mr-2">{eur(cents)}</span> : null
   const [excerptOpen, setExcerptOpen] = useState(false)
 
   const [reviews, setReviews]         = useState([])
@@ -146,14 +156,14 @@ export default function LivresPage() {
     if (!email || !email.includes('@')) { setError('Saisis ton adresse email pour continuer.'); return }
     if (product === 'epub') {
       setError(''); setLoading(true)
-      fetch('/api/checkout-livre', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, email }) })
+      fetch('/api/checkout-livre', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product, email, promoCode: promo.trim() || null }) })
         .then(r => r.json())
         .then(data => { if (data.url) window.location.href = data.url; else { setError(data.error || 'Une erreur est survenue.'); setLoading(false) } })
         .catch(() => { setError('Erreur réseau. Réessaie.'); setLoading(false) })
       return
     }
     setError('')
-    window.location.href = `/boutique/livraison?product=${product}&email=${encodeURIComponent(email)}`
+    window.location.href = `/boutique/livraison?product=${product}&email=${encodeURIComponent(email)}${promo.trim() ? `&promo=${encodeURIComponent(promo.trim())}` : ''}`
   }
 
   async function handleReviewSubmit(e) {
@@ -257,6 +267,16 @@ export default function LivresPage() {
           <div className="mb-8 bg-err/10 border border-err/20 text-err text-sm rounded-xl px-4 py-3 text-center">{error}</div>
         )}
 
+        {/* ── Code promo ──────────────────────────────────────────── */}
+        <div className="mb-6 max-w-sm mx-auto">
+          <input type="text" placeholder="Code promo (optionnel)" value={promo} onChange={e => setPromo(e.target.value.toUpperCase())}
+            aria-label="Code promo"
+            className="w-full text-sm text-center bg-surface2 border border-border rounded-lg px-4 py-2.5 text-cream placeholder:text-muted2 focus:outline-none focus:border-gold/50 transition uppercase tracking-widest" />
+          {promo && promoPrice(promo, 'livre') === null && promoPrice(promo, 'epub') === null && (
+            <p className="text-xs text-muted2 mt-2 text-center">Code non reconnu ou expiré.</p>
+          )}
+        </div>
+
         {/* ── Options d'achat ─────────────────────────────────────── */}
         <div className="grid md:grid-cols-2 gap-6 mb-4">
 
@@ -268,7 +288,7 @@ export default function LivresPage() {
                 <h2 className="font-[family-name:var(--font-playfair)] text-xl font-bold text-cream mt-1">EPUB</h2>
                 <p className="text-muted text-xs mt-1">Téléchargement immédiat · Compatible toutes liseuses</p>
               </div>
-              <span className="text-2xl font-bold text-cream flex-shrink-0">9€</span>
+              <span className="text-2xl font-bold text-cream flex-shrink-0"><Old product="epub" cents={900} />{price('epub', 900)}</span>
             </div>
             <ul className="text-sm text-muted space-y-1.5 mb-6 flex-1">
               <li className="flex items-center gap-2"><span className="text-ok text-xs">✓</span> Liseuse Kindle, Kobo, Apple Books…</li>
@@ -280,7 +300,7 @@ export default function LivresPage() {
               className="w-full text-sm bg-surface2 border border-border rounded-lg px-4 py-2.5 text-cream placeholder:text-muted2 focus:outline-none focus:border-gold/50 transition mb-3" />
             <button onClick={() => handleBuy('epub', emailEpub, setLoadingEpub)} disabled={loadingEpub}
               className="w-full bg-gold text-bg font-semibold text-sm py-3 rounded-xl hover:bg-gold2 transition disabled:opacity-60">
-              {loadingEpub ? 'Redirection…' : "Acheter l'EPUB — 9€"}
+              {loadingEpub ? 'Redirection…' : `Acheter l'EPUB — ${price('epub', 900)}`}
             </button>
           </div>
 
@@ -295,7 +315,7 @@ export default function LivresPage() {
                 <h2 className="font-[family-name:var(--font-playfair)] text-xl font-bold text-cream mt-1">Livre physique</h2>
                 <p className="text-muted text-xs mt-1">Éditions Le Scribe · 211 pages</p>
               </div>
-              <span className="text-2xl font-bold text-cream flex-shrink-0 mt-5">18,99€</span>
+              <span className="text-2xl font-bold text-cream flex-shrink-0 mt-5"><Old product="livre" cents={1899} />{price('livre', 1899)}</span>
             </div>
             <ul className="text-sm text-muted space-y-1.5 mb-6 flex-1">
               <li className="flex items-center gap-2"><span className="text-ok text-xs">✓</span> Éditions Le Scribe · 211 pages</li>
@@ -307,9 +327,28 @@ export default function LivresPage() {
               className="w-full text-sm bg-surface2 border border-border rounded-lg px-4 py-2.5 text-cream placeholder:text-muted2 focus:outline-none focus:border-gold/50 transition mb-3" />
             <button onClick={() => handleBuy('livre', emailLivre, setLoadingLivre)} disabled={loadingLivre}
               className="w-full bg-gold text-bg font-semibold text-sm py-3 rounded-xl hover:bg-gold2 transition disabled:opacity-60">
-              {loadingLivre ? 'Redirection…' : 'Commander le livre — 18,99€'}
+              {loadingLivre ? 'Redirection…' : `Commander le livre — ${price('livre', 1899)}`}
             </button>
           </div>
+        </div>
+
+        {/* Livre + EPUB */}
+        <div className="bg-surface border border-gold/20 rounded-2xl p-6 flex flex-col mb-4">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <span className="text-xs font-medium text-gold/60 uppercase tracking-widest">Papier + numérique</span>
+              <h2 className="font-[family-name:var(--font-playfair)] text-xl font-bold text-cream mt-1">Livre physique + EPUB</h2>
+              <p className="text-muted text-xs mt-1">L'EPUB arrive tout de suite par email, le livre sous 3–5 jours</p>
+            </div>
+            <span className="text-2xl font-bold text-cream flex-shrink-0"><Old product="livre_epub" cents={2799} />{price('livre_epub', 2799)}</span>
+          </div>
+          <p className="text-xs text-muted2 mb-3">🎧 Audiobook inclus · + frais d'envoi calculés à l'étape suivante</p>
+          <input type="email" placeholder="ton@email.com" value={emailBundle} onChange={e => setEmailBundle(e.target.value)}
+            className="w-full text-sm bg-surface2 border border-border rounded-lg px-4 py-2.5 text-cream placeholder:text-muted2 focus:outline-none focus:border-gold/50 transition mb-3" />
+          <button onClick={() => handleBuy('livre_epub', emailBundle, setLoadingBundle)} disabled={loadingBundle}
+            className="w-full bg-gold text-bg font-semibold text-sm py-3 rounded-xl hover:bg-gold2 transition disabled:opacity-60">
+            {loadingBundle ? 'Redirection…' : `Commander livre + EPUB — ${price('livre_epub', 2799)}`}
+          </button>
         </div>
 
         {/* Packs */}

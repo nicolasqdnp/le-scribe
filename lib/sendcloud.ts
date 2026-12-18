@@ -7,6 +7,7 @@ const HOME_MR_OPTION_CODE = 'mondial_relay:home_domestic,dualapi/c2c'
 
 const WEIGHT_KG: Record<string, number> = {
   livre:  0.320,
+  livre_epub: 0.320,
   pack3:  0.960,
   pack10: 3.200,
 }

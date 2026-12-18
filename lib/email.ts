@@ -199,6 +199,7 @@ export async function sendCampaignConfirmationEmail(to: string, tierId: string) 
 
 const LIVRE_LABELS: Record<string, string> = {
   livre:  'L\'urgence des temps — Livre physique',
+  livre_epub: 'L\'urgence des temps — Livre physique + EPUB',
   pack3:  'L\'urgence des temps — Pack 3 exemplaires',
   pack10: 'L\'urgence des temps — Pack Église 10 exemplaires',
 }
@@ -233,6 +234,7 @@ const PRODUCT_LABELS: Record<string, string> = {
   epub:   'EPUB',
   audio:  'Audiobook',
   livre:  'Livre physique',
+  livre_epub: 'Livre + EPUB',
   pack3:  'Pack 3 exemplaires',
   pack10: 'Pack Église 10 ex.',
 }

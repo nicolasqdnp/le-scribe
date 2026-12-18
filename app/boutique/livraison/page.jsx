@@ -1,18 +1,18 @@
 'use client'
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { PROMO_CODES, promoPrice } from '@/lib/promo'
 
 const PRODUCTS = {
   tshirt: { label: 'T-shirt Distinction',        priceStr: '24,90€', relayStr: '4,10€', homeStr: '7,49€',  weight: 300,  isTshirt: true },
-  livre:  { label: 'Livre physique',             priceStr: '18,99€', relayStr: '4,10€', homeStr: '7,49€',  weight: 320  },
-  pack3:  { label: 'Pack 3 exemplaires',         priceStr: '48€',    relayStr: '4,51€', homeStr: '9,48€',  weight: 960  },
-  pack10: { label: 'Pack Église 10 exemplaires', priceStr: '140€',   relayStr: '6,71€', homeStr: '16,34€', weight: 3200 },
+  livre:  { label: 'Livre physique',             cents: 1899,  relayStr: '4,10€', homeStr: '7,49€',  weight: 320  },
+  livre_epub: { label: 'Livre physique + EPUB',  cents: 2799,  relayStr: '4,10€', homeStr: '7,49€',  weight: 320  },
+  pack3:  { label: 'Pack 3 exemplaires',         cents: 4800,  relayStr: '4,51€', homeStr: '9,48€',  weight: 960  },
+  pack10: { label: 'Pack Église 10 exemplaires', cents: 14000, relayStr: '6,71€', homeStr: '16,34€', weight: 3200 },
 }
 
 const TAILLES = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL']
 const TSHIRT_UNIT_CENTS  = 2490
-const TSHIRT_PROMO_CENTS = 1990
-const PROMO_TSHIRT = { code: 'DISTINCTION', label: 'Tarif Église La Rencontre' }
 
 // ⚠️ À ajuster quand le poids réel est mesuré
 const TSHIRT_WEIGHT_G = 300
@@ -50,18 +50,20 @@ function LivraisonForm() {
   const [error, setError]           = useState('')
   // Multi-taille t-shirt
   const [sizes, setSizes]           = useState({S:0, M:0, L:0, XL:0, XXL:0, '3XL':0, '4XL':0})
-  const [promoCode, setPromoCode]   = useState('')
-  const promoValid    = info?.isTshirt && promoCode.trim().toUpperCase() === PROMO_TSHIRT.code
+  const [promoCode, setPromoCode]   = useState((params.get('promo') || '').toUpperCase())
+  const promoCents    = promoPrice(promoCode, product)
+  const promoValid    = promoCents !== null
   const totalQty      = info?.isTshirt ? Object.values(sizes).reduce((s, n) => s + n, 0) : 1
   const totalWeightG  = info?.isTshirt ? TSHIRT_WEIGHT_G * totalQty : info?.weight ?? 0
-  const unitCents     = promoValid ? TSHIRT_PROMO_CENTS : TSHIRT_UNIT_CENTS
-  const productCents  = info?.isTshirt ? unitCents * totalQty : null
+  const baseCents     = info?.isTshirt ? TSHIRT_UNIT_CENTS : info?.cents
+  const unitCents     = promoValid ? promoCents : baseCents
+  const productCents  = unitCents * totalQty
   // Prix affiché dans le résumé
   const displayedPrice = info?.isTshirt
     ? (totalQty > 0
         ? `${totalQty} × ${centsToStr(unitCents)} = ${centsToStr(productCents)}`
         : centsToStr(unitCents) + ' / pièce')
-    : info?.priceStr
+    : centsToStr(unitCents)
   // Frais de port calculés dynamiquement
   const shippingCents = shippingCostCents(mode, totalWeightG)
   const shippingStr   = shippingCents === 0 ? 'Gratuit' : '+ ' + centsToStr(shippingCents)
@@ -171,14 +173,17 @@ function LivraisonForm() {
       <div className="bg-surface border border-gold/20 rounded-2xl p-5 mb-8">
         <p className="text-xs text-gold/60 uppercase tracking-widest mb-1">Ta commande</p>
         <p className="font-[family-name:var(--font-playfair)] text-lg font-bold">{info.label}</p>
-        <p className="text-xl font-bold text-cream mt-1">{displayedPrice}</p>
-        {info.isTshirt && promoValid && (
-          <p className="text-xs text-ok mt-1">✓ Code {PROMO_TSHIRT.code} — {PROMO_TSHIRT.label}</p>
+        <p className="text-xl font-bold text-cream mt-1">
+          {displayedPrice}
+          {promoValid && !info.isTshirt && <span className="text-sm text-muted2 line-through ml-2">{centsToStr(baseCents)}</span>}
+        </p>
+        {promoValid && (
+          <p className="text-xs text-ok mt-1">✓ Code {promoCode.trim()} — {PROMO_CODES[promoCode.trim()].label}</p>
         )}
         {mode && (
           <p className="text-xs text-muted2 mt-1">
             Livraison : {shippingStr}
-            {totalQty > 0 && productCents != null && shippingCents > 0 && (
+            {totalQty > 0 && shippingCents > 0 && (
               <> · Total : {centsToStr(productCents + shippingCents)}</>
             )}
           </p>
@@ -223,8 +228,7 @@ function LivraisonForm() {
         </div>
       )}
 
-      {/* Code promo (t-shirt uniquement) */}
-      {info.isTshirt && (
+      {/* Code promo */}
         <div className="mb-8">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-gold/70 mb-4">
             Code promo (optionnel)
@@ -240,7 +244,6 @@ function LivraisonForm() {
             <p className="text-xs text-muted2 mt-2">Code non reconnu ou non applicable.</p>
           )}
         </div>
-      )}
 
       {/* Choix livraison */}
       <h2 className="text-sm font-semibold uppercase tracking-widest text-gold/70 mb-4">

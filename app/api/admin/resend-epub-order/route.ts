@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   if (error || !order) return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
   if (order.status !== 'paid') return NextResponse.json({ error: 'Commande non payée' }, { status: 400 })
-  if (order.product !== 'epub') return NextResponse.json({ error: 'Ce produit ne contient pas d\'ebook' }, { status: 400 })
+  if (!['epub', 'livre_epub'].includes(order.product)) return NextResponse.json({ error: 'Ce produit ne contient pas d\'ebook' }, { status: 400 })
   if (!order.email) return NextResponse.json({ error: 'Email manquant' }, { status: 400 })
 
   const { data: signedUrl } = await supabase.storage

@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
-
-const PROMO_CODES: Record<string, { product: string; amount: number }> = {
-  DISTINCTION: { product: 'tshirt', amount: 1990 },
-}
+import { promoPrice } from '@/lib/promo'
 
 // ⚠️ À ajuster quand le poids réel est mesuré
 const TSHIRT_WEIGHT_G = 300
@@ -42,6 +39,15 @@ const PRODUCTS = {
     name: 'L\'urgence des temps — Livre physique',
     description: 'Éditions Le Scribe · 211 pages · Expédié sous 3–5 jours ouvrés',
     amount: 1899,
+    shipping: true,
+    shippingAmount: 300,
+    mrAmount: 410,
+    homeAmount: 749,
+  },
+  livre_epub: {
+    name: 'L\'urgence des temps — Livre physique + EPUB',
+    description: 'Éditions Le Scribe · 211 pages · EPUB envoyé par email · Livre expédié sous 3–5 jours ouvrés',
+    amount: 2799,
     shipping: true,
     shippingAmount: 300,
     mrAmount: 410,
@@ -119,11 +125,11 @@ export async function POST(req: NextRequest) {
     // Validation & application du code promo
     const promoUpper = promoCode?.trim().toUpperCase() || null
     if (promoUpper) {
-      const promo = PROMO_CODES[promoUpper]
-      if (!promo || promo.product !== product) {
-        return NextResponse.json({ error: 'Code promo invalide ou non applicable à ce produit.' }, { status: 400 })
+      const promoAmount = promoPrice(promoUpper, product)
+      if (promoAmount === null) {
+        return NextResponse.json({ error: 'Code promo invalide, expiré ou non applicable à ce produit.' }, { status: 400 })
       }
-      p = { ...p, amount: promo.amount }
+      p = { ...p, amount: promoAmount }
     }
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)

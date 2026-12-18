@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const normalizedEmail = email.trim().toLowerCase()
 
   // Vérifier achat dans orders — audiobook inclus avec epub, livre physique et packs
-  const AUDIO_PRODUCTS = ['audio', 'epub', 'livre', 'pack3', 'pack10']
+  const AUDIO_PRODUCTS = ['audio', 'epub', 'livre', 'livre_epub', 'pack3', 'pack10']
   const { data: order } = await supabase
     .from('orders')
     .select('id')

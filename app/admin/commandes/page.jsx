@@ -341,7 +341,7 @@ export default function CommandesAdmin() {
                   {boutique.map(order => {
                     const isPaid = order.status === 'paid'
                     const isEpub = order.product === 'epub'
-                    const PRODUCT_LABELS = { epub: 'EPUB', livre: 'Livre physique', pack3: 'Pack 3 ex.', pack10: 'Pack Église 10 ex.', physique: 'Livre (précommande)' }
+                    const PRODUCT_LABELS = { epub: 'EPUB', livre: 'Livre physique', livre_epub: 'Livre + EPUB', pack3: 'Pack 3 ex.', pack10: 'Pack Église 10 ex.', physique: 'Livre (précommande)' }
                     return (
                       <tr key={order.id} style={{ borderBottom: `1px solid ${C.border}`, background: order.shipped_at ? C.shipped : 'transparent' }}>
                         <td style={tdStyle}>
